@@ -1,0 +1,10 @@
+{
+ "verified_endpoints": 32,
+ "test_backgrounds": 2020,
+ "timing_passes": 532,
+ "gate_checks": 16,
+ "mixture_candidates": 256,
+ "max_loss_error": 3.4113428837301285e-07,
+ "main_snapshots": 184,
+ "native_prediction_mismatches": 0
+}
