@@ -1,0 +1,3 @@
+直接打开 short_lens/index.html，HTML 内含全部图表数据。
+复算请在解压目录按顺序运行 python -B short_lens.py、short_transfer.py、short_match.py、short_stream.py、short_bench.py、short_fold.py（每个文件分别用 python -B）。需要 numpy、scipy、scikit-learn、threadpoolctl，数据为 sklearn digits。网页生成用 short_report.py；打包时独立版模板用 before.html 中的旧样式，报告注释引用本次实测值，重新运行时请以新 CSV 为准。
+results/curves 为宽度384时的 Adam 主实验，-1 直接读出，0 线性瓶颈。J1/J2/J4 是对应轮次截取读出并用标签岭回归重拟合。hit_ms 含检查，total_ms 不含常规验证记录。shuffle0 计入初始拟合后的评估，rnd2 和 oracle 预知终宽。matched 在第 1 轮共用 J 选定的宽度。方向转移 direction 是离线观测，raw_hit 不缩放，scaled_hit 与 wrong_hit 都缩放到最终方向的写入长度。overlap 是重要性前四分之一的交集比例。stream 是冻结输入权重按批累加统计量，watch 是多次检查提前停。quick 为单次拟合附加试验。bench 为同一轮交错计时，R 为不筛选的一次拟合，J384 含均值补偿剪枝。fold 验证两矩阵合并。原始文件以秒表记录，ms 为毫秒，us 为微秒。不同轮次受机器负载影响，不宜跨表对比。

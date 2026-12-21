@@ -1,0 +1,19 @@
+{
+ "sources": {
+  "vector_j": "cdc53fe2653ef48627414b80630a46812b30edd6045db4da39293148402ae0d6",
+  "adaptive": "ecbd33b60a9a3c3a3efb693186937e38a72fcc788d23fcba742c3816ad9eb319",
+  "adaptive_probe": "f2b39acaf42f745c3cc2387db93d9b720be3e6f02ed0544eaf23129011aacbeb",
+  "chain": "513f0b0ac7af5c5c5ebc3c3adf4eac94ce95324367104f93c033593ec51b7d41",
+  "segment_j": "fc1b77f067a5656956d45ffc2c0690bf67de8b5d2b4b3999432ceb0ca6472a0d",
+  "vector_workflow": "735bb1a4d200877b3b9ebd80702a0a19fc8f759996b91bb3293fe7cc92588ece",
+  "vector_diag": "ee4c9e6a718b3c3d85a575180872acf04266fbdb0e223441cafdf4c7f36de4fa",
+  "vector_audit": "d63b542523fa1a57d214db1e00bf1dea935020dd7866156f92df4cb766840d20",
+  "vector_intervene": "088a8b49f586be49a30226ce44e2fdc122e63c3a77a7b4500f1f83f8ab6930b5",
+  "vector_cut": "24fee54a20945eb2224df7f08e0a1c46b3324aa3ffed342f2bf6df2e222e08fb",
+  "vector_summary": "de9ed4dbc1901e103c3b126e7dcb072ce638593e8623931dc676cc0f2fa212d9",
+  "vector_figures": "56df4e1ca16090a6d7eefcbace90bfba864069b3a08655201929f33d54f9f7a1"
+ },
+ "stage": "finished",
+ "complete": true,
+ "report_only": true
+}
