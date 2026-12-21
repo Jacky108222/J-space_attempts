@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J-space 实验室　|　低频变化与进位</title>
+<style>
+:root{--ink:#142d42;--soft:#486173;--teal:#007567;--blue:#3854ac;--line:#dae3e6;--rust:#b34e28;--cream:#fcfcf9}
+*{box-sizing:border-box}body{margin:0;background:#ebefef;color:var(--ink);font:16px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1340px;margin:auto}header,nav,.flex{display:flex;align-items:center;flex-wrap:wrap;gap:14px}header{justify-content:space-between;padding:17px 12px}a{color:var(--teal);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+main{padding:0 12px 70px}section{background:var(--cream);margin-bottom:20px;padding:28px 36px;border-top:5px solid var(--ink);box-shadow:0 3px 12px #142d4207}section:nth-child(even){border-color:var(--teal)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,42px);line-height:1.4;margin:6px 0 12px}h2{font-size:26px;margin:0 0 6px}h3{font-size:19px}p{color:var(--soft);margin:7px 0 11px}.small{font-size:14px;color:var(--soft)}.tag{font:bold 14px/1.6 Arial,'Microsoft YaHei';letter-spacing:1.7px;color:var(--teal)}.lead{font-size:18px}.row{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:18px 0}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#112f44;color:white;padding:17px 0;margin:18px 0 22px}.stats div{padding:0 21px;border-left:1px solid #476272}.stats strong{display:block;font:bold 35px/1.4 Arial;color:#9aedd6}.stats small{display:block;color:#d5e6ee;font-size:14px}.caption,.verdict{border-left:4px solid var(--teal);padding:12px 17px;color:#133a41;background:#e4f3ed;margin:13px 0}.verdict{font-size:17px}
+button,select{font:inherit;cursor:pointer;padding:6px 13px;border-radius:5px;border:1px solid #bacacc;background:#fff;color:var(--ink)}button[aria-pressed=true],.go{background:#14374b;color:white}button:hover,select:hover{outline:2px solid #6bcebd}button:disabled{opacity:.5}svg{display:block;width:100%;font:16px 'Microsoft YaHei',sans-serif}.scroll{width:100%;overflow:auto;margin:12px 0 16px}table{width:100%;white-space:nowrap;text-align:right;border-collapse:collapse;font-size:15px}td,th{padding:7px 10px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{background:var(--ink);color:white}tr:nth-child(even){background:#f3f6f7}.focus{color:var(--teal);font-weight:bold}.warn{color:var(--rust);font-weight:bold}.legend{display:flex;flex-wrap:wrap;gap:15px;font-size:15px;margin:7px 0}.key{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:bold;color:var(--teal)}.formula{font:17px/1.6 Consolas,"Microsoft YaHei";overflow:auto;background:#eaf0f5;padding:10px 14px;margin:10px 0}
+hr{border:none;border-top:1px solid var(--line);margin:21px 0}.between{justify-content:space-between}.stage{background:white;padding:20px 23px 17px;border:1px solid var(--line);margin:16px 0}.stage h3{font-size:23px}.stage .caption{min-height:74px;display:flex;align-items:center;margin-bottom:0}.layerbtn{padding:4px 12px}.dots{display:flex;gap:6px;flex-wrap:wrap}.deletion{display:grid;gap:6px;grid-template-columns:76px repeat(6,1fr);text-align:center;min-width:640px;align-items:center}.deletion span{padding:6px 5px;border-radius:3px}
+@media(max-width:970px){.row{grid-template-columns:1fr;gap:15px}.stats{grid-template-columns:1fr 1fr;row-gap:15px}section{padding:19px}.stage{padding:10px}nav{gap:11px}.stage svg{min-width:900px}.theater{overflow-x:auto}.stats strong{font-size:28px}h2{font-size:22px}}
+@media(max-width:550px){main{padding:0 5px}section{padding:14px 10px}header{font-size:14px}.row>div{min-width:0}.stats div{padding:0 10px}.stats strong{font-size:25px}.stats small{font-size:12px}.lead{font-size:16px}.flex{gap:7px}button,select{max-width:100%;font-size:14px}.stage h3{font-size:18px}.deletion{font-size:14px} .tag{letter-spacing:.6px}}
+</style>
+<header><b>J-SPACE　 /　 研究记录　02</b><nav><a href="#lab">选权动画</a><a href="#plane">几何干预</a><a href="#learn">训练曲线</a><a href="#cost">全部实测</a><a href="#method">推导与复核</a></nav></header>
+<main>
+<section id="overview">
+<div class="flex between"><span class="tag">局部响应　×　J-LENS　 /　 训练与推理</span><span class="small">56 次训练　·　四个留出折　·　六个残差块</span></div>
+<h1>个位很少改变百位，该删掉它的影响吗？</h1>
+<p class="lead" id="intro"></p><div class="stats" id="cards"></div>
+<div class="row"><div><h3>A　练习方式改变了多少进位成绩？</h3><div id="mainbars"></div>
+<p class="small">连续三题全对率，越高越好。普通训练、相邻题复习和分组复习都只访问 36 万条训练样本，含重复。</p></div>
+<div><h3>B　让同样大的网络选择不同单元</h3><div id="selectors"></div><p class="small">无额外复习。同一组压缩网络在同一轮接手，各块宽度相同。随机方向保留竞争方向的长度与夹角。</p></div></div>
+<div id="conclusion" class="verdict"></div>
+<div class="small">任务为预测两个 000–999 加数之和的百位。每折等权，CPU 单线程。时间含训练期筛选、重构与复习，推理从准备好的输入算到 10 个分数。存储仅计 FP32 参数。</div>
+</section>
+<section id="lab"><div class="tag">01　/　第一轮末　·　跟踪一个单元</div><h2>一个数位变化，哪些写回值得保留？</h2>
+<p>训练集中只差一个数位、数值相邻的两张题卡依次通过原网络。先看每个单元亮了多少，再看它写出的 64 个数对两个竞争答案的分差有什么影响。点击分步按钮或自动播放。</p>
+<div class="flex"><select id="seed" aria-label="选择训练组"></select><select id="layer" aria-label="选择残差块"></select><button class="go" id="play">播放四步</button><div class="dots" id="buttons"></div></div>
+<div class="theater"><div class="stage" id="movie"></div></div>
+<p id="why"></p>
+<details><summary>选择示例与权重继承的细节</summary><p>每块先找 J 引导留下、纯局部差没有留下的单元，再取其中方向得分最高的一个。没有独有单元时在保留集里选。示例取该单元在 448 对训练输入上预计作用绝对值最大的一对。这个特写用于解释计算，不能代表通常效果。显示编号从 1 开始。</p><p>保留的每个单元沿用输入列和偏置，写回行通过岭回归重新拟合，原来的 64 维残差通路保持不变。输入列与偏置的 Adam 动量继承，写回行动量清零。第 2 至 6 轮继续更新所有保留权重。屏幕上显示的单元贡献只属于第一轮末的原网络。</p></details>
+<hr><h3>在留出题上真的移除这些单元</h3>
+<p>同一父网络内，分别把两个名单各自独有的 ReLU 激活清零。每次只动一个残差块，原题和相邻题都重算后续层。每格是删 J 引导独有单元的影响减去删对照独有单元的影响。</p>
+<div class="flex"><select id="vs" aria-label="删除对照"><option value="P">对照　局部差</option><option value="N">对照　自然能量</option><option value="R">对照　随机方向</option></select><select id="measure" aria-label="删除指标"><option value="err">进位分差的相对误差</option><option value="loss">三题全对率损失</option></select></div><div class="scroll"><div id="heat" class="deletion"></div></div>
+<p id="deletion"></p><div id="rare" class="caption"></div>
+</section>
+<section id="plane"><div class="tag">02　/　第六轮末　·　真实输入的几何拆分</div><h2>把下一题的内部变化拆成两部分</h2>
+<p>从第二题走到第三题，正确百位恰好要变。把隐藏状态的位移拆成两列 J-lens 张成的平面内分量和正交分量。只写其中一部分，其他坐标保持原值，继续跑原网络。这里的目标由真值指定，部署时不需要干预。</p>
+<div class="flex"><select id="example" aria-label="选择实例"></select><button id="runplane" class="go">播放七个位置</button><div id="layers" class="dots"></div></div>
+<div class="theater"><div class="stage" id="diagram"></div></div>
+<p class="small">图中横、纵轴分别是平面内变化和其余变化的长度，采用相同缩尺。红点交换使用两列的伪逆坐标，表中单列，方向可能偏离横轴。例子取该折 H 全对而 G 未全对的首个三题组，也列出 G 全对、H 未全对且 H 第二题正确的首个反例。</p>
+<hr><h3>所有符合条件的留出三题</h3><p>只统计第二题答对的情形。各位置从同一条未干预轨迹重新开始，每个点是单独一次写入。不同模型能答对的题不同，不能直接用曲线高度给模型排名。</p>
+<div class="flex"><select id="probe" aria-label="模型"></select></div><div id="causalchart"></div><p id="causaltext"></p>
+</section>
+<section id="evolution"><div class="tag">事后回放　/　同一批题跨轮追踪</div><h2>在第一轮删权时，平面内变化已经起作用了吗？</h2>
+<p>每个检查点重算自己的平均 Jacobian。只取该折 H 在七个检查点都答对第二题的相同样本。每格显示只写平面内变化的命中率减去只写正交余量的命中率，单位为百分点。正数为绿色，负数为蓝色。</p>
+<div class="flex"><select id="evo" aria-label="检查点折次"></select><span id="cohort"></span></div><div class="scroll"><div class="deletion" id="matrix" style="grid-template-columns:90px repeat(7,1fr)"></div></div>
+<p class="small">按行看不同深度，按列看训练变化。接手前后相隔一次压缩和重构，没有梯度更新。悬停查看两个命中率。筛选出始终答对第二题的样本会偏向较容易的情形，这里仅作探索。该子集与上图逐模型计分的分母不同。</p></section>
+<section id="follow"><div class="tag">独立列出的后续试验　 /　另两折　·　12 次训练</div>
+<h2>前三块保护局部差，后三块再用 J 引导，能否改善？</h2>
+<p>看到前四折的分层现象后，将分界定在第三块与第四块之间。先在两个此前未作本轮测试的折检验几何现象，再对比两种相反的选权顺序。所有混合方案均在第一轮末一次接手，后五轮完全更新缩窄网络。</p>
+<div id="followchart" class="row"></div><div id="followresult" class="caption"></div><div id="followtable"></div>
+<p class="small">每折对比相同形状、相同分组复习和相同样本访问数。普通全宽另列。两折测试背景分开，训练背景有交叉。额外训练期间 CPU 负载有波动，训练时钟仅供核对，不能给同形方案排速度名次。</p></section>
+<section id="learn"><div class="tag">03　/　训练过程</div><h2>把训练内容和选权的影响拆开</h2>
+<p id="practice"></p><div id="exposure"></div><div id="curves"></div>
+<p>所有路径从同一折的相同初始参数出发。接手点是第一轮更新结束、立刻缩宽并重构之后。全宽在该点重复显示第一轮的数据。测试曲线是全部训练结束后的离线回放。</p></section>
+<section id="cost"><div class="tag">04　/　完整计时</div><h2>乘加、参数、推理耗时分开看</h2>
+<div class="flex"><select id="fold" aria-label="折次"></select><select id="base" aria-label="参照"><option value="F">相对普通全宽</option><option value="T">相对相邻复习全宽</option><option value="C">相对分组复习全宽</option></select></div><div id="ledger"></div><p id="pass"></p><div id="zero" class="caption"></div>
+<p class="small">训练秒数含算法自身开销，不含数据生成、存档、离线复算。FP32 参数不含训练优化器和激活内存。跳零仍计算激活，只在 ReLU 输出为零时跳过对应写回行。计数估算乘加与被引用的权重元素，不能当作真实内存总线流量或能耗。</p>
+</section>
+<section id="method"><div class="tag">05　/　方法边界</div><h2>哪些做法来自文献，哪些是本次实验</h2>
+<p><a href="https://www.transformer-circuits.pub/2026/workspace/">Gurnee 等的 J-space 工作</a>用平均 Jacobian 形成读出方向，并用坐标交换检验作用。这里的十个方向对应十类百位，跨 448 道训练样本平均。历史交换选权与本轮投影评分都是项目扩展。<a href="https://arxiv.org/abs/2011.03861">Stern 等的物理耦合学习</a>考察局部响应如何支持学习。这里从两次真实输入的局部激活差取信号，仍需要全网评分和数字反传，没有实现物理自由相、钳制相或器件能耗测量。</p>
+<p>14 条路径各训练四次。四个测试折背景互斥，训练背景重叠，种子和折一一对应。最后四条分组复习路径在看到训练邻居分布后追加，测试前冻结，另批次计时。没有用测试指标挑选宽度。只有一个算术任务，层数和同折题量不能替代独立训练次数。</p>
+<nav><a href="pulse/README.md">推导与复现</a><a href="pulse/scores.csv">全部成绩</a><a href="pulse/clock.csv">逐次测速</a><a href="pulse/causal.csv">几何干预</a><a href="pulse/units.gif">神经元动图</a><a href="pulse/geometry.gif">坐标动图</a><a href="../../experiments/15_pulse/README.md">本地代码与数据</a><a href="recheck.html">上一轮复核</a></nav></section>
+</main><script>
+const D=__DATA__,A=D.group.avg,$=i=>document.getElementById(i),p=(v,n=2)=>(100*v).toFixed(n)+'%',f=(v,n=2)=>Number(v).toFixed(n),signed=(v,n=2)=>(v>0?'+':'')+f(v,n),pts=v=>signed(100*v)+' 个百分点'
+const ink='#142d42',teal='#007567',blue='#3854ac',soft='#587384',rust='#b34e28',line='#dbe4e8',cream='#fcfcf9'
+const names={F:'全宽',N:'自然能量',J:'原交换选权',P:'局部差',R:'随机方向',G:'J 引导',T:'全宽 · 相邻复习',B:'自然 · 相邻复习',Q:'局部 · 相邻复习',A:'J 引导 · 相邻复习',C:'全宽 · 分组复习',S:'自然 · 分组复习',U:'局部 · 分组复习',H:'J 引导 · 分组复习'}
+const svg=(w,h,s)=>'<svg role="img" viewBox="0 0 '+w+' '+h+'">'+s+'</svg>',txt=(x,y,t,c=ink,size=16,align='start',bold=500)=>'<text x="'+x+'" y="'+y+'" style="font-size:'+size+'px;fill:'+c+';font-weight:'+bold+'" text-anchor="'+align+'">'+t+'</text>',rect=(x,y,w,h,c,r=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>',circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>',ln=(x,y,a,b,c=line,w=1.4,d='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>'
+const tbl=(header,rows)=>'<div class="scroll"><table><thead><tr>'+header.split(' ').map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const legend=(a)=>'<div class="legend">'+a.map(([name,c])=>'<span><i style="background:'+c+'" class="key"></i>'+name+'</span>').join('')+'</div>',opts=(a)=>a.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join(''),steps=(a,v)=>a.map((n,i)=>'<button class="layerbtn" data-i="'+i+'" aria-pressed="'+(v===i)+'">'+n+'</button>').join('')
+let seed=613,layer=0,phase=0,at=0,tm,tm2
+
+function animate(i){
+ phase=i;$('buttons').innerHTML=steps(['原题','邻题','投向答案','保留与删除'],i)
+ const h=D.units[seed][layer],unit=h.unit,a=h.act,change=a[1]-a[0],vmax=Math.max(...h.values.flat())
+ const t=['原题流过父网络','只变一个数位，重新计算激活','沿着写回权重，预测分差会改多少','压缩前清零该单元，重跑后续计算'][i]
+ const u=304+(unit%16)*22,v=87+Math.floor(unit/16)*22
+ let z=txt(8,34,'两次真实输入',ink,18,'start',700)+txt(299,34,'第 '+(layer+1)+' 块 · 192 个 ReLU 单元',ink,18,'start',700)+txt(749,34,'放大第 '+(unit+1)+' 号单元',ink,18,'start',700)
+ ;[h.first,h.second].forEach(([a,b],j)=>{
+  let y=77+j*111,c=j===Math.min(i,1)?ink:'#edf2f5',fc=c===ink?'white':ink
+  z+=rect(8,y,194,86,c,8)+txt(23,y+28,(j?'相邻题':'原始题'),fc,15)+txt(23,y+64,a+' + '+b,fc,25,'start',700)
+  z+=ln(202,y+43,242,188,j===Math.min(i,1)?teal:line,2.5)
+ })
+ z+=circle(242,188,21,teal)+txt(242,194,'64','white',16,'middle',700)+txt(242,230,'状态',soft,14,'middle')
+ for(let k=0;k<12;k++)z+=ln(263,188,291,87+22*k,soft,.7)
+ for(let m=0;m<192;m++){
+  let x=304+m%16*22,y=87+Math.floor(m/16)*22,delta=h.values[1][m]-h.values[0][m]
+  let val=i===2?Math.abs(delta):h.values[Math.min(i,1)][m],r=val===0?3:4+5*Math.sqrt(val/vmax)
+  let c=i===3?[line,teal,blue,ink][h.flag[m]]:val<.00001?line:i===2&&delta<0?rust:teal
+  z+='<g><title>第 '+(m+1)+' 号　'+f(h.values[0][m],4)+' → '+f(h.values[1][m],4)+'</title>'+circle(x,y,i===3?7:r,c)+'</g>'
+ }
+ z+='<circle cx="'+u+'" cy="'+v+'" r="11" fill="none" stroke="'+rust+'" stroke-width="2.6"/>'+ln(u+11,v,694,v,rust,1.8,'4 3')+ln(694,v,744,106,rust,1.8)
+ z+=txt(8,322,'每题输入 6 个数位',soft,15)+txt(8,345,'编码为 60 维 → 64 维',soft,15)
+ z+=rect(741,63,428,278,'#edf3f3',9)
+ z+=txt(764,103,'ReLU 输出',soft,16)+txt(764,145,f(a[0],4)+(i?'　→　'+f(a[1],4):''),ink,29,'start',700)
+ if(i<2){
+  z+=txt(764,185,i?'激活变化　'+signed(change,5):'神经元编号和权重固定',teal,20,'start',700)
+  z+=txt(764,237,'在 448 个校准样本上的激活频率',soft,16)+txt(764,281,p(h.freq[unit]),ink,30,'start',700)
+ }else if(i===2){
+  z+=txt(764,188,'竞争方向　分数 '+h.b+' 减分数 '+h.a,ink,18)+txt(764,222,'写回行与方向内积　'+signed(h.direction,5),ink,18)
+  z+=txt(764,265,'预计影响　'+signed(change,4)+' × '+signed(h.direction,4),soft,17)+txt(764,312,signed(h.approx,5),teal,29,'start',700)
+ }else{
+  z+=txt(764,184,'完整分差变化　'+signed(h.pre,5),soft,18)+txt(764,222,'清零以后　　　'+signed(h.cut,5),ink,18)
+  z+=txt(764,266,'实测影响　'+signed(h.actual,5),teal,23,'start',700)+txt(764,312,'预计影响　'+signed(h.approx,5),soft,17)
+ }
+ z+=txt(298,62,['圆点越大，激活越强','同一位置，使用完全相同的权重','绿色上升，橙色下降，灰色不变','绿色仅 J 引导保留，蓝色仅局部差保留'][i],soft,14)
+ z+=txt(298,365,i===3?'深色共同保留，灰色共同删除':'橙圈追踪同一位置　·　每行 16 个，按行编号',soft,14)
+ const notes=['本块先把 64 维状态乘输入权重，加入偏置并进行 ReLU。每个圆点对应一列输入权重和一行写回权重。','把邻题送进同一父网络。两张题卡均来自训练集。此时筛选器只看局部激活变化和父网络的竞争分数，未读取标准答案。','用激活变化乘写回行在竞争方向上的投影。投影方向来自 448 个普通样本的平均 Jacobian。这个局部估计可能因后续 ReLU 改变开关而偏离实际。','第 '+(unit+1)+' 号在 J 引导下成为压缩后的第 '+(h.pos+1)+' 号。原 192 个单元保留 '+h.n+' 个。选权汇总 448 对响应，单次清零只用于事后核验。']
+ $('movie').innerHTML='<div class="flex between"><h3>'+['①','②','③','④'][i]+'　'+t+'</h3><b class="tag">训练组 '+seed+'　/　块 '+(layer+1)+'　/　'+(i+1)+' OF 4</b></div>'+svg(1180,377,z)+'<div class="caption">'+notes[i]+'</div>'
+ $('why').textContent='该单元的自然能量为块平均的 '+f(h.energy)+' 倍，方向分数为块平均的 '+f(h.extra)+' 倍。两项相加为 '+f(h.energy+h.extra)+'。局部差对照'+(h.flag[unit]===3?'也保留了':'未保留')+'这一单元。'
+}
+function removeCheck(){
+ let key=$('vs').value,v=$('measure').value,r=D.drop[key]
+ let s=['训练组',1,2,3,4,5,6].map(k=>'<b>'+(k===+k?'块 '+k:k)+'</b>').join('')
+ r.contrasts.forEach(t=>{if(t.layer===1)s+='<b>'+t.seed+'</b>'
+ s+='<span title="每侧各删除 '+t.n+' 个" style="background:rgba('+(t[v]>0?'0,131,106':'53,87,174')+','+(.04+.33*Math.min(1,Math.abs(t[v])/.04))+')">'+signed(t[v]*100,2)+'</span>'})
+ $('heat').innerHTML=s
+ $('deletion').textContent='单位为百分点。绿色正值表示删 J 引导独有单元的影响更大，共 '+r[v]+' / 24 次，平均差 '+pts(r.avg[v])+'。每侧平均删去 '+f(r.avg.n,1)+' 个。六个块彼此相关，24 格不能当作 24 次训练。'
+ $('rare').textContent='按校准样本的激活频率，各块最低四分之一视为低频。J 引导在 800 个保留名额中留下 '+D.frequency.G.rare+' 个低频单元，'+names[key]+'留下 '+D.frequency[key].rare+' 个。输入位置很少影响标签，和隐藏单元很少激活，是两个不同问题。'
+}
+function geometry(i){
+ at=i;$('layers').innerHTML=steps(['起点','块 1','块 2','块 3','块 4','块 5','块 6'],i)
+ let [s,k]=$('example').value.split('-'),e=D.examples[s][k],r=e.detail[i],ori=e.truth[1],tar=e.truth[2],qx=e.pairs
+ let t=txt(9,32,'第二题　'+qx[1].join(' + ')+'　百位 '+ori,ink,18,'start',700)+txt(282,32,'第三题　'+qx[2].join(' + ')+'　百位 '+tar,teal,18,'start',700)
+ let x=78,y=317,dx=Math.sqrt(r.energy)*248,dy=Math.sqrt(1-r.energy)*248
+ t+=ln(x,y,535,y,soft,1.5)+ln(x,y,x,56,soft,1.5)+ln(x,y,x+dx,y-dy,ink,3)+ln(x,y,x+dx,y,teal,6)+ln(x,y,x,y-dy,blue,5)+ln(x+dx,y,x+dx,y-dy,soft,1.4,'5 5')+ln(x,y-dy,x+dx,y-dy,soft,1.4,'5 5')
+ t+=circle(x,y,7,ink)+circle(x+dx,y-dy,8,ink)+circle(x+dx,y,7,teal)+circle(x,y-dy,7,blue)
+ t+=txt(33,195,'其',blue,16,'middle')+txt(33,216,'余',blue,16,'middle')+txt(33,237,'量',blue,16,'middle')+txt(77,347,'原点',ink,15,'middle')+txt(372,346,'两列 J-lens 平面内的变化',teal,16,'middle',700)
+ t+=txt(x+dx+16,y-dy+5,'完整邻题',ink,17,'start',700)+txt(349,211,'平面内平方长度占比',soft,16)+txt(349,257,p(r.energy),teal,31,'start',700)
+ t+=ln(569,18,569,354,line,2)
+ ;['写入内容','新百位','目标分减源分'].forEach((q,j)=>t+=txt([595,914,1143][j],36,q,soft,16,j?'end':'start',700))
+ ;[['source','保持第二题',ink],['swap','交换两个系数',rust],['project','只写平面内变化',teal],['rest','只写其余变化',blue],['whole','写入全部变化',ink]].forEach(([v,label,c],j)=>{
+  let Y=82+j*54;t+=ln(595,Y+16,1150,Y+16)+circle(606,Y-6,6,c)+txt(623,Y,label,ink,18)+txt(914,Y,r.pred[v]+(r.pred[v]===tar?'　命中':'　未中'),r.pred[v]===tar?teal:soft,17,'end',700)+txt(1143,Y,signed(r.gap[v],4),ink,20,'end',700)})
+ t+=txt(595,354,'目标为 '+tar+'。分差为正也需胜过其余类别才算命中。',soft,15)
+ let left=e.pred.H.join(' → '),right=e.pred.G.join(' → ')
+ $('diagram').innerHTML='<div class="flex between"><h3>只多加 1，哪部分变化让答案翻转？</h3><b class="tag">H　/　'+s+' 组　第 '+e.index+' 组三题　/　'+(i?'第 '+i+' 块后':'64 维起点')+'</b></div>'+svg(1180,371,t)+'<div class="caption">真实百位　'+e.truth.join(' → ')+'　　　J 引导　'+right+'　　　J 引导＋分组复习　'+left+'。图中干预在最后一个模型上执行。</div>'
+}
+
+function graph(series,tags,max=1){
+ let z='',X=i=>75+155*i,Y=v=>236-v*207/max
+ for(let j=0;j<=4;j++){let v=max*j/4;z+=ln(75,Y(v),1005,Y(v))+txt(62,Y(v)+5,p(v,0),soft,15,'end')}
+ tags.forEach((k,i)=>z+=txt(X(i),265,k,ink,16,'middle'))
+ series.forEach(([num,c,arr])=>{
+  arr.forEach((v,i)=>{if(i)z+=ln(X(i-1),Y(arr[i-1]),X(i),Y(v),c,2.6);z+='<g><title>'+num+' '+tags[i]+' '+p(v)+'</title>'+circle(X(i),Y(v),4.6,c)+'</g>'})
+ })
+ return legend(series)+svg(1068,284,z)
+}
+function plotCausal(){
+ let k=$('probe').value,q=D.causal[k]
+ $('causalchart').innerHTML=graph([['完整邻题',ink,'whole'],['只写平面内',teal,'project'],['只写其余',blue,'rest'],['坐标交换',rust,'swap'],['匹配随机','#9f9986','random']].map(([a,c,b])=>[a,c,q.map(v=>v[b])]),['起点',1,2,3,4,5,6])
+ $('causaltext').textContent=names[k]+'。第 3 块后，只写平面内变化的目标命中率为 '+p(q[3].project)+'，匹配随机为 '+p(q[3].random)+'，只写其余变化为 '+p(q[3].rest)+'。最后一块的 J-lens 已经是线性读出矩阵，分差能被平面内变化重现是线性代数的直接结果。'
+}
+function follow(){
+ if(D.evolution){
+  $('evo').innerHTML=opts(Object.keys(D.evolution).map(k=>[k,'组 '+k]))
+  $('evo').onchange=()=>{
+   let a=D.evolution[$('evo').value],s=['检查点','起点','块 1','块 2','块 3','块 4','块 5','块 6'].map(k=>'<b>'+k+'</b>').join('')
+   $('cohort').textContent='共同样本 '+a[0][0].common+' / '+a[0][0].total+' 组三题'
+   a.forEach((row,j)=>{
+    s+='<b>'+['第一轮','接手后','第二轮','第三轮','第四轮','第五轮','第六轮'][j]+'</b>'
+    row.forEach(r=>{let diff=r.plane-r.rest;s+='<span title="平面内 '+p(r.plane)+'　其余 '+p(r.rest)+'" style="background:rgba('+(diff>0?'0,131,106':'53,87,174')+','+(.04+.45*Math.abs(diff))+')">'+signed(diff*100,1)+'</span>'})
+   })
+   $('matrix').innerHTML=s
+  }
+  $('evo').onchange()
+ }else $('evolution').hidden=true
+ if(!D.follow){$('follow').hidden=true;return}
+ let rows=[],tests=0,yes=0
+ $('followchart').innerHTML=Object.entries(D.followC).map(([s,v])=>{
+  let a=D.follow[s]
+  if(v[3].project<v[3].rest&&v[5].project>v[5].rest)tests++
+  if(['V','U','H'].every(k=>a.K.joint>a[k].joint))yes++
+  for(const [k,n] of [['F','普通全宽'],['C','复习全宽'],['U','全局部差'],['H','全 J 引导'],['K','局部差 → J 引导'],['V','J 引导 → 局部差']]){
+   let r=a[k];rows.push([s+'　'+k+'　'+n,p(r.acc),p(r.joint),f(r.sec),f(r.sel+r.replay_sec,3),f(r.us,3),p(r.us/a.F.us)])
+  }
+  let t=''
+  for(let i=0;i<=4;i++){let y=255-53*i;t+=ln(73,y,536,y)+txt(62,y+5,(i*25)+'%',soft,14,'end')}
+  v.forEach((r,i)=>{let x=73+77*i;t+=txt(x,282,i||'起点',soft,15,'middle')
+   for(let [key,c] of [['project',teal],['rest',blue]]){
+    let y=255-212*r[key]
+    if(i)t+=ln(x-77,255-212*v[i-1][key],x,y,c,3)
+    t+=circle(x,y,5,c)
+   }
+  })
+  return '<div><h3>'+s+' 组　H 指定目标命中率</h3>'+legend([['平面内',teal],['正交余量',blue]])+svg(560,298,t)+'<p>只写平面内变化，从第三块的 '+p(v[3].project)+' 到第五块的 '+p(v[5].project)+'。只写其余变化，从 '+p(v[3].rest)+' 到 '+p(v[5].rest)+'。</p></div>'
+ }).join('')
+ $('followresult').textContent='两折中有 '+tests+' 折出现第三块余量占优、第五块平面内占优。前三块局部差、后三块 J 引导的 K，在 '+yes+' / 2 折同时胜过 U、H、V。几何现象和压缩收益需要分别验证。'
+ $('followtable').innerHTML=tbl('组别及选权 普通题 三题全对 训练秒 其中筛选与复习秒 每题μs 相对普通全宽',rows)
+}
+function learn(){
+ $('practice').textContent='相邻复习按第一轮的预测损失，反复抽取只差一位且训练答案不同的题对。分组复习先找出每个加数中最少影响答案的位置，遮住这两位，再均匀抽取有多个答案的背景及其中的原题。两者都用训练标签，每轮替换相同数量的原定样本。'
+ $('exposure').innerHTML=tbl('训练组 相邻对 改变答案 其中只改个位 隐去位置 多答案背景 复习池题量 每轮替换量 第2至6轮替换比例',D.seeds.map(s=>{let v=D.selection[s],q=v.group;return [s,v.natural,v.different,v.pairs_byslot[2]+v.pairs_byslot[5],q.low.map(i=>['甲百','甲十','甲个','乙百','乙十','乙个'][i]).join('、'),q.mixed+' / '+q.groups,q.cases,v.replace,p(v.replace/60000)]}))
+ let methods=['F','G','A','S','H','C']
+ $('curves').innerHTML=['joint','acc'].map((metric,i)=>'<h3>'+(i?'普通题准确率':'三题全对率')+'</h3>'+graph(methods.map((k,i)=>[names[k], [ink,blue,'#949b9d','#bc8125',teal,rust][i],D.curve[k].map(v=>v[metric])]),['第一轮','接手后','第二轮','第三轮','第四轮','第五轮','第六轮'])).join('')
+}
+function cost(){
+ let b=$('base').value,a=D.group[$('fold').value],ref=a[b],passed=(t,k)=>t[k].acc>=t[b].acc-.01000001&&t[k].joint>=t[b].joint-.02000001&&t[k].us<=.20*t[b].us
+ let ks=Object.keys(names)
+ $('ledger').innerHTML=tbl('路径 单题 三题全对 训练秒 其中筛选秒 复习准备秒 参数KiB 每题μs 相对时间 跳零μs 达标',ks.map(k=>{
+  let m=a[k],pass=D.seeds.filter(s=>passed(D.group[s],k)).length
+  return ['<span class="'+('GHS'.includes(k)?'focus':'')+'">'+k+'　'+names[k]+'</span>',p(m.acc),p(m.joint),f(m.sec),f(m.sel,3),f(m.replay_sec,3),f(m.params/256,1),f(m.us,3),p(m.us/ref.us),f(m.skip_us,3),k===b?'参照':$('fold').value==='avg'?pass+' / 4':passed(a,k)?'是':'否']
+ }))
+ $('pass').textContent='按折同时要求普通题最多降 1 个百分点，三题全对最多降 2 个百分点，稠密逐题耗时不超过参照的 20%。每次计时逐条执行一万道普通题，组内取 8 遍中位数，表中均值按折等权，时间比为均值之比。'
+ let h=a.H
+ $('zero').textContent='H 从 1,152 个内部单元缩到 200 个。每题稠密计算 '+h.mac.toLocaleString('en-US')+' 次乘加，占全宽 '+p(h.mac/a.F.mac)+'。跳过零写回后，实际参与写回的单元平均为 '+f(h.active,1)+' 个，乘加降至全宽稠密的 '+p(h.skip_mac/a.F.mac)+'。相对 H 稠密内核，跳零耗时变化 '+signed((h.skip_us/h.us-1)*100)+'%。两种内核的 10 个分数全部逐值相同。'
+}
+function intro(){
+ $('intro').textContent='分组复习让全宽三题全对率从 '+p(A.F.joint)+' 提高到 '+p(A.C.joint)+'。下方四项比较 J 引导加分组复习（H）与普通全宽（F）。'
+ $('cards').innerHTML=[['H 训练时间节省',p(1-A.H.sec/A.F.sec),f(A.H.sec)+' 秒，含筛选与复习'],['H 权重存储节省',p(1-A.H.params/A.F.params),f(A.H.params/256,1)+' KiB，FP32 参数'],['H 推理耗时占比',p(A.H.us/A.F.us),f(A.H.us,3)+' μs / 题，普通全宽为 100%'],['H 速度和精度都达标',D.seeds.filter(s=>D.group[s].H.passF).length+' / 4','对普通全宽，阈值见实测表']].map(([l,m,s])=>'<div>'+l+'<strong>'+m+'</strong><small>'+s+'</small></div>').join('')
+ const keys=[['全宽',ink],['自然能量',blue],['J 引导',teal]],X=v=>117+380*v
+ let t=''
+ for(let j=0;j<3;j++){let y=j*81+22;t+=txt(1,y+28,['普通训练','相邻复习','分组复习'][j],ink,17,'start',700)
+ ;['FNG','TBA','CSH'][j].split('').forEach((k,r)=>{let v=A[k].joint,vv=y+r*22;t+=rect(117,vv-11,380,14,'#e9eeee')+rect(117,vv-11,380*v,14,keys[r][1])+txt(589,vv+2,p(v),keys[r][1],17,'end',700)})}
+ $('mainbars').innerHTML=legend(keys)+svg(595,251,t)
+ let m='',ks=['N','J','P','R','G']
+ ks.forEach((k,i)=>{
+  let y=31+i*47,v=A[k].joint;m+=txt(4,y+6,names[k],ink,17,'start',650)+ln(116,y,496,y,line,2)
+  D.seeds.forEach((s,r)=>m+=circle(X(D.group[s][k].joint),y+(r-1.5)*5,4.3,'#96a4bf'))
+  m+=circle(X(v),y,6.7,teal)+txt(589,y+6,p(v),teal,18,'end',700)})
+ $('selectors').innerHTML=legend([['四个测试折','#96a4bf'],['折均值 · 三题全对率',teal]])+svg(595,251,m+txt(116,245,'0%',soft,14,'middle')+txt(496,245,'100%',soft,14,'middle'))
+ $('conclusion').textContent='分组复习时，局部差选权的三题全对率为 '+p(A.U.joint)+'，四折均高于 J 引导的 '+p(A.H.joint)+'。H 的平均耗时低于 20%，但未保留全宽的连续进位能力。'
+}
+function stop(){clearInterval(tm);tm=null;$('play').textContent='播放四步'}
+function stop2(){clearInterval(tm2);tm2=null;$('runplane').textContent='播放七个位置'}
+function init(){
+ let labels=D.seeds.map(s=>[s,'组 '+s])
+ $('seed').innerHTML=opts(labels);$('fold').innerHTML=opts([['avg','四折均值'],...labels])
+ $('layer').innerHTML=opts([0,1,2,3,4,5].map(i=>[i,'第 '+(i+1)+' 块']))
+ $('seed').onchange=$('layer').onchange=()=>{stop();seed=+$('seed').value;layer=+$('layer').value;animate(phase)}
+ $('buttons').onclick=e=>{if(e.target.dataset.i!==undefined){stop();animate(+e.target.dataset.i)}}
+ $('play').onclick=()=>{if(tm){stop();return}animate(0);$('play').textContent='暂停';tm=setInterval(()=>{animate(phase+1);if(phase===3)stop()},2600)}
+ $('vs').onchange=$('measure').onchange=removeCheck
+ $('example').innerHTML=opts(D.seeds.flatMap(s=>Object.entries(D.examples[s]).map(([k,e])=>[s+'-'+k,s+' 组 · 第 '+e.index+' 组三题'])))
+ $('layers').onclick=e=>{if(e.target.dataset.i!==undefined){stop2();geometry(+e.target.dataset.i)}}
+ $('example').onchange=()=>{stop2();geometry(at)}
+ $('runplane').onclick=()=>{if(tm2){stop2();return}geometry(0);$('runplane').textContent='暂停';tm2=setInterval(()=>{geometry(at+1);if(at===6)stop2()},2000)}
+ $('probe').innerHTML=opts(['H','S','G','P','F','C'].map(k=>[k,names[k]]));$('probe').onchange=plotCausal
+ $('fold').onchange=$('base').onchange=cost
+ intro();animate(0);removeCheck();geometry(0);plotCausal();learn();cost();follow()
+}
+init()
+</script></html>
