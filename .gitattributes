@@ -1,0 +1,4 @@
+# Preserve original line endings for byte-for-byte release verification.
+* -text
+lab/tri_space/edge/reproduce.zip filter=lfs diff=lfs merge=lfs -text
+lab/tri_space/recheck/review.zip filter=lfs diff=lfs merge=lfs -text
