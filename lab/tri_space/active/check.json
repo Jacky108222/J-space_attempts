@@ -1,0 +1,10 @@
+{
+ "endpoints": 24,
+ "clock": 336,
+ "snapshots": 160,
+ "native_mismatch": 0.0,
+ "held": 2020,
+ "gates": 5,
+ "reconstructed": 4,
+ "max_error": 2.288818359375e-05
+}

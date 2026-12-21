@@ -1,0 +1,17 @@
+seed,method,source,flip,target,total
+401,J,77,43,159,512
+401,original_random,77,7,81,512
+401,output,77,2,80,512
+401,random32_mean,77,5.875,76.15625,512
+443,J,65,26,174,512
+443,original_random,65,5,52,512
+443,output,65,10,59,512
+443,random32_mean,65,6.09375,47.84375,512
+487,J,46,13,99,512
+487,original_random,46,10,99,512
+487,output,46,10,109,512
+487,random32_mean,46,8.625,94.875,512
+541,J,34,10,133,512
+541,original_random,34,0,32,512
+541,output,34,1,37,512
+541,random32_mean,34,0.9375,36.5,512
